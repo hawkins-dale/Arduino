@@ -1,15 +1,14 @@
 #include <WiFi.h>
-#include <HTTPClient.h>
 #include "credentials.h"
-#include <ESP32_MySQL.h>
-
 
 #define ESP32_MYSQL_DEBUG_PORT      Serial
 
 // Debug Level from 0 to 4
-#define _ESP32_MYSQL_LOGLEVEL_      4 // uh... is 4 chattier?
+#define _ESP32_MYSQL_LOGLEVEL_      4 // verbose
 
-// MySQL Server IP address
+#include <ESP32_MySQL.h>
+
+// MySQL Server IP addresscd ..\Do  
 const char* SERVER_HOST = "192.168.4.32";
 const int   SERVER_PORT = 3306; //default port
 
@@ -18,11 +17,11 @@ const unsigned long LOG_INTERVAL_MS = 10UL * 1000UL;  // 10 seconds
 IPAddress server(SERVER_HOST);
 uint16_t server_port = SERVER_PORT;    // MySQL server port (default : 3306)
 
-char default_database[] = "Observations";           //default DB
-char default_table[]    = "Observation";          //default table
+char default_database[] = "observations";           //default DB
+char default_table[]    = "observation";          //default table
 
-// SQWL INSERT string
-String INSERT_SQL = String("INSERT INTO Observations.Observation (value, valueType) VALUES 37.4, 'other'");
+// SQL INSERT string
+String INSERT_SQL = String("INSERT INTO observations.observation (value, valueType) VALUES (37.4, 'other')");
 
 ESP32_MySQL_Connection conn((Client *)&client);
 
@@ -51,12 +50,10 @@ void setup() {
   // print out info about the connection:
   ESP32_MYSQL_DISPLAY1("Connected to network. My IP address is:", WiFi.localIP());
 
+
+
 #if USE_TLS
-  #if USING_HOST_NAME
-    conn.enable_tls(true, server);   // Request TLS and pass hostname for SNI
-  #else
     conn.enable_tls(true);
-  #endif
 #endif
 
   ESP32_MYSQL_DISPLAY3("Connecting to SQL Server @", server, ", Port =", server_port);
@@ -92,8 +89,8 @@ void loop()
 {
   ESP32_MYSQL_DISPLAY("Connecting...");
   
-  //if (conn.connect(server, server_port, user, password))
-  if (conn.connectNonBlocking(server, server_port, user, password) != RESULT_FAIL)
+  if (conn.connect(server, server_port, user, password))
+  //if (conn.connectNonBlocking(server, server_port, user, password) != RESULT_FAIL)
   {
     delay(500);
     runInsert();

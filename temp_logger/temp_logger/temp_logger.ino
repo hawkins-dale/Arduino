@@ -35,6 +35,7 @@ bool readSensor(float &tempC, float &humidityPct) {
 
   tempC = temp.temperature;
   humidityPct = humidity.relative_humidity;
+  Serial.printf("temp: %s", tempC )
   return !isnan(tempC) && !isnan(humidityPct);
 }
 
@@ -61,6 +62,7 @@ void connectWiFi() {
     Serial.println("WiFi connection failed, will retry.");
   }
 }
+
 
 bool postReading(float tempC, float humidityPct) {
   char url[160];

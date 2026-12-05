@@ -1,0 +1,13 @@
+# Ignore everything under libraries
+libraries/**
+
+# Let Git descend into subdirectories
+!libraries/**/
+
+# Keep header files at any depth
+!libraries/**/*.h
+
+# Arduino build output
+build/
+*.hex
+*.elf
