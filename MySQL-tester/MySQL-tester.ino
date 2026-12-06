@@ -1,5 +1,7 @@
 #include <WiFi.h>
 #include "credentials.h"
+#include <Wire.h>
+#include <Adafruit_AHTX0.h>
 
 #define ESP32_MYSQL_DEBUG_PORT      Serial
 
@@ -20,18 +22,25 @@ uint16_t server_port = SERVER_PORT;    // MySQL server port (default : 3306)
 char default_database[] = "observations";           //default DB
 char default_table[]    = "observation";          //default table
 
-// SQL INSERT string
-String INSERT_SQL = String("INSERT INTO observations.observation (value, valueType) VALUES (37.4, 'other')");
+Adafruit_AHTX0 aht;
+
 
 ESP32_MySQL_Connection conn((Client *)&client);
 
 ESP32_MySQL_Query *query_mem;
 
-
+String INSERT_SQL;
 
 
 void setup() {
   Serial.begin(115200);
+  Wire.begin(27, 22);   // SDA = IO27, SCL = IO22
+    if (!aht.begin(&Wire)) {
+    Serial.println("Could not find AHT? Check wiring");
+    while (1)
+      delay(10);
+  }
+  Serial.println("AHT10 or AHT20 found");
   while (!Serial && millis() < 5000); // wait for serial port to connect
   
     ESP32_MYSQL_DISPLAY1("\nStarting Basic_Insert_ESP on", ARDUINO_BOARD);
@@ -60,10 +69,13 @@ void setup() {
   ESP32_MYSQL_DISPLAY5("User =", user, ", PW =", password, ", DB =", default_database);
 }
 
-void runInsert()
+void runInsert(float value, String valuetype)
 {
   // Initiate the query class instance
   ESP32_MySQL_Query query_mem = ESP32_MySQL_Query(&conn);
+
+  INSERT_SQL="INSERT INTO observations.observation (value, valueType) VALUES (" 
+             + String(value, 2) + ", '" + valuetype + "')";
 
   if (conn.connected())
   {
@@ -87,13 +99,18 @@ void runInsert()
 
 void loop()
 {
-  ESP32_MYSQL_DISPLAY("Connecting...");
+
+  sensors_event_t humidity, temp;
+  aht.getEvent(&humidity, &temp); // populate temp and humidity objects with fresh data
+  
+  ESP32_MYSQL_DISPLAY("Connecting to SQL server...");
   
   if (conn.connect(server, server_port, user, password))
   //if (conn.connectNonBlocking(server, server_port, user, password) != RESULT_FAIL)
   {
     delay(500);
-    runInsert();
+    runInsert(humidity.relative_humidity, "humidity");
+    runInsert(temp.temperature, "temperature");
     conn.close();                     // close the connection
   } 
   else 
@@ -104,5 +121,5 @@ void loop()
   ESP32_MYSQL_DISPLAY("\nSleeping...");
   ESP32_MYSQL_DISPLAY("================================================");
  
-  delay(10000); // every 10 seconds
+  delay(15000); // every 15 seconds
 }
