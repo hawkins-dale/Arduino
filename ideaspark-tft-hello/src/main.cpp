@@ -28,7 +28,7 @@ void setup() {
 
   tft.setTextDatum(MC_DATUM);
   tft.setTextColor(TFT_WHITE, TFT_BLACK);
-  tft.drawString("Hello Ideaspark!", tft.width() / 2, 60, 4);
+  tft.drawString("Hello Jello!", tft.width() / 2, 60, 4);
 
   Serial.println("Hello World written to the screen");
 }
@@ -39,8 +39,16 @@ void loop() {
   if (millis() - last >= 1000) {
     last = millis();
     tft.setTextDatum(MC_DATUM);
-    tft.setTextColor(TFT_GREEN, TFT_BLACK);
+    tft.setTextColor(TFT_YELLOW, TFT_BLACK);
     tft.setTextPadding(tft.width() - 4);
-    tft.drawString(String(last / 1000) + " s", tft.width() / 2, 105, 4);
+
+   // get the current time of day and format it as a string
+    time_t now = time(nullptr);
+    struct tm *timeinfo = localtime(&now);
+    char timeString[9]; // HH:MM:SS
+    strftime(timeString, sizeof(timeString), "%H:%M:%S", timeinfo);
+    
+    tft.drawString(timeString, tft.width() / 2, 105, 4);
+
   }
 }

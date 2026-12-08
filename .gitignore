@@ -1,36 +1,16 @@
-# Shared libraries (includes credentials.h and third-party libs)
-/libraries/
+# Ignore everything under libraries
+libraries/**
 
-# Credentials / secrets, in case any end up inside a sketch folder
-credentials.h
-secrets.h
-arduino_secrets.h
-*.secret
+# Let Git descend into subdirectories
+!libraries/**/
 
-# Build output (Arduino IDE 2.x, arduino-cli, PlatformIO)
+# Keep header files at any depth
+!libraries/**/*.h
+
+# Arduino build output
 build/
-**/build/
-.pio/
-*.elf
 *.hex
-*.bin
-*.eep
-*.lst
-*.map
-*.o
-*.a
-*.d
+*.elf
 
-# IDE and editor state
-.vscode/
-.idea/
-.arduino15/
-*.code-workspace
-*.swp
-*~
-
-# macOS
-.DS_Store
-.AppleDouble
-.LSOverride
-._*
+# PlatformIO build output
+.pio/
