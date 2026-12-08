@@ -3,11 +3,24 @@
 
 #include <Arduino.h>
 #include <TFT_eSPI.h>
+#include <WiFi.h>
+#include "secrets.h"
 
 TFT_eSPI tft;
 
 void setup() {
   Serial.begin(115200);
+ WiFi.begin(WIFI_SSID, WIFI_PASSWORD); // Initialize WiFi connection
+
+ Serial.print("Connecting to WiFi");
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+  Serial.print("\nConnected, IP: ");
+  Serial.println(WiFi.localIP());
+
+  configTzTime("EST5EDT,M3.2.0,M11.1.0", "pool.ntp.org");  // change the time zone string to yours
 
   tft.init();                 // also switches the backlight on (TFT_BL)
   tft.setRotation(1);         // landscape: 240 wide x 135 tall
