@@ -29,6 +29,8 @@ void setup() {
 
   tft.fillScreen(TFT_BLACK);
 
+  
+
   // Colour bars along the top, to check colours and edge alignment
   const uint16_t colours[] = {TFT_RED, TFT_GREEN, TFT_BLUE, TFT_YELLOW, TFT_CYAN, TFT_MAGENTA};
   int barW = tft.width() / 6;
@@ -47,10 +49,8 @@ void setup() {
 }
 
 void loop() {
-  // Seconds counter, so you can see the board is alive
-  static uint32_t last = 0;
-  if (millis() - last >= 1000) {
-    last = millis();
+  
+
     tft.setTextDatum(MC_DATUM);
     tft.setTextColor(TFT_YELLOW, TFT_BLACK);
     tft.setTextPadding(tft.width() - 4);
@@ -63,5 +63,6 @@ void loop() {
     
     tft.drawString(timeString, tft.width() / 2, 105, 4);
 
-  }
+    delay(2000); // update every other second
+
 }
