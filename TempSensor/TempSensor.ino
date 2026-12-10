@@ -24,7 +24,7 @@ char default_database[] = "observations";           //default DB
 char default_table[]    = "observation";          //default table
 
 Adafruit_AHTX0 aht;
-TFT_eSPI tft; 
+TFT_eSPI tft = TFT_eSPI();
 
 
 ESP32_MySQL_Connection conn((Client *)&client);
@@ -36,6 +36,7 @@ String INSERT_SQL;
 
 void setup() {
   Serial.begin(115200);
+  delay(500);
 
   tft.init();                 // start the display (also turns on the backlight)
   tft.invertDisplay(true);    // the ST7789 CYD panel shows inverted colours without this
@@ -126,8 +127,7 @@ void loop()
   tft.println("temp: " + String(temp.temperature, 2) + " C");
   ESP32_MYSQL_DISPLAY("Connecting to SQL server...");
   
-  if (conn.connect(server, server_port, user, password))
-  //if (conn.connectNonBlocking(server, server_port, user, password) != RESULT_FAIL)
+  if (conn.connect(sqlserverIP, SERVER_PORT, DB_USER, DB_PASSWORD, "observations") != RESULT_FAIL)
   {
     delay(500);
     runInsert(humidity.relative_humidity, "humidity");
@@ -139,8 +139,5 @@ void loop()
     ESP32_MYSQL_DISPLAY("\nConnect failed. Trying again on next iteration.");
   }
 
-  ESP32_MYSQL_DISPLAY("\nSleeping...");
-  ESP32_MYSQL_DISPLAY("================================================");
- 
   delay(15000); // every 15 seconds
 }
