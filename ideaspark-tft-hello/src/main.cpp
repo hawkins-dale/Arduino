@@ -10,8 +10,19 @@ TFT_eSPI tft;
 
 void setup() {
   Serial.begin(115200);
- WiFi.begin(WIFI_SSID, WIFI_PASSWORD); // Initialize WiFi connection
 
+  // set up the totally cute OLED display
+  tft.init();                 // also switches the backlight on (TFT_BL)
+  tft.setRotation(1);         // landscape: 240 wide x 135 tall
+  // If colours look wrong (black background shows white), flip this:
+  tft.invertDisplay(true);
+
+  tft.fillScreen(TFT_BLACK);
+
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD); // Initialize WiFi connection
+
+  tft.setCursor(1, 1);
+  tft.print("Connecting to WiFi");
  Serial.print("Connecting to WiFi");
   while (WiFi.status() != WL_CONNECTED) {
     delay(500);
@@ -20,32 +31,22 @@ void setup() {
   Serial.print("\nConnected, IP: ");
   Serial.println(WiFi.localIP());
 
+    tft.setCursor(1, 1);
+    tft.setTextSize(2);
+  tft.print("Connected"); 
+  
   configTzTime("EST5EDT,M3.2.0,M11.1.0", "pool.ntp.org");  // change the time zone string to yours
 
-  tft.init();                 // also switches the backlight on (TFT_BL)
-  tft.setRotation(1);         // landscape: 240 wide x 135 tall
-  // If colours look wrong (black background shows white), flip this:
-  tft.invertDisplay(true);
-
-  tft.fillScreen(TFT_BLACK);
-
-  
-
-  // Colour bars along the top, to check colours and edge alignment
-  const uint16_t colours[] = {TFT_RED, TFT_GREEN, TFT_BLUE, TFT_YELLOW, TFT_CYAN, TFT_MAGENTA};
-  int barW = tft.width() / 6;
-  for (int i = 0; i < 6; i++) {
-    tft.fillRect(i * barW, 0, barW, 20, colours[i]);
-  }
 
   // Outline the whole screen: all four edges should be visible
   tft.drawRect(0, 0, tft.width(), tft.height(), TFT_WHITE);
 
+
+
   tft.setTextDatum(MC_DATUM);
   tft.setTextColor(TFT_WHITE, TFT_BLACK);
-  tft.drawString("Hello Jello!", tft.width() / 2, 60, 4);
+//  tft.drawString("Hello Jello!", tft.width() / 2, 60, 4);
 
-  Serial.println("Hello World written to the screen");
 }
 
 void loop() {
@@ -63,6 +64,8 @@ void loop() {
     
     tft.drawString(timeString, tft.width() / 2, 105, 4);
 
-    delay(2000); // update every other second
+
+
+    delay(1000); // update every second
 
 }
