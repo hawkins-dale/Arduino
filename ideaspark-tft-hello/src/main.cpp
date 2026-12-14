@@ -1,4 +1,4 @@
-// Hello World for the Ideaspark ESP32 with 1.14" ST7789 TFT (135x240).
+// Time and temperature for the Ideaspark ESP32 with 1.14" ST7789 TFT (135x240).
 // Display driver and pins are set in platformio.ini (build_flags).
 
 #include <Arduino.h>
@@ -6,7 +6,23 @@
 #include <WiFi.h>
 #include "secrets.h"
 
+ 
+// set up the database connection
+#define ESP32_MYSQL_DEBUG_PORT      Serial
+
+// Debug Level from 0 to 4
+#define _ESP32_MYSQL_LOGLEVEL_   3 // less verbose   4 // _rather_ verbose
+
+#include <ESP32_MySQL.h>
+ESP32_MySQL_Connection conn((Client *)&client);
+IPAddress sqlserverIP = IPAddress(192, 168, 4, 32);
+
 TFT_eSPI tft;
+
+bool doWeFetchTheTemperature = true; // set to false to skip the database fetch
+static int iterations = 0;
+static String previousObservation = "";
+static String updownSymbol = "";
 
 void setup() {
   Serial.begin(115200);
@@ -41,31 +57,95 @@ void setup() {
   // Outline the whole screen: all four edges should be visible
   tft.drawRect(0, 0, tft.width(), tft.height(), TFT_WHITE);
 
-
-
   tft.setTextDatum(MC_DATUM);
   tft.setTextColor(TFT_WHITE, TFT_BLACK);
-//  tft.drawString("Hello Jello!", tft.width() / 2, 60, 4);
 
 }
 
+void fetchTheTemperature() {
+
+  ESP32_MYSQL_DISPLAY3("Connecting to SQL Server @", sqlserverIP, ", Port =", "3306");
+
+  char database[] = "observations";
+
+  // Initiate the query class instance
+  ESP32_MySQL_Query query_mem = ESP32_MySQL_Query(&conn);
+
+  // Run the query and check for errors
+  if (conn.connect(sqlserverIP, 3306, DB_USER, DB_PASSWORD, database)) {
+      ESP32_MYSQL_DISPLAY("Connected to SQL Server");
+      if (query_mem.execute("select ((9.0/5.0) * value)+32 AS TempF from observations.observation order by id desc LIMIT 1;"))
+      {
+          ESP32_MYSQL_DISPLAY("Query executed successfully");
+          // Get the results  
+          query_mem.get_columns();        
+          row_values *row = query_mem.get_next_row();
+          conn.close();
+          if (row != NULL) {
+              // The first (and only) column is an integer
+              String observation = row->values[0];
+
+              float observation_float = observation.toFloat();              
+              observation = String(observation_float, 1);
+              Serial.print("Observation: ");
+              Serial.println(observation); 
+              ESP32_MYSQL_DISPLAY("Observation: " + observation);
+              tft.setTextColor(TFT_ORANGE, TFT_BLACK);
+              
+              if (previousObservation != "" ) {
+                if (previousObservation.toFloat() < observation_float) {
+                  updownSymbol = "+";
+                } else if (previousObservation.toFloat() > observation_float) {
+                  updownSymbol = "-";
+                } else {
+                  updownSymbol = "=";
+                }
+                
+              }
+              tft.drawString(observation + "° F " + updownSymbol, 130, 45, 4);
+              
+          } else {
+              ESP32_MYSQL_DISPLAY("No rows returned");
+              tft.drawString("No rows returned", tft.width() / 2, 10, 2);
+          }
+      } else {
+          ESP32_MYSQL_DISPLAY("Query execution failed");
+          tft.drawString("Query execution failed", tft.width() / 2, 10, 2);
+      }
+  } else {
+      ESP32_MYSQL_DISPLAY("Connection to SQL Server failed");
+      tft.drawString("Connection to SQL Server failed", tft.width() / 2, 80, 2);
+  }
+
+}
 void loop() {
-  
+
+  if (doWeFetchTheTemperature)
+    {fetchTheTemperature();}
 
     tft.setTextDatum(MC_DATUM);
-    tft.setTextColor(TFT_YELLOW, TFT_BLACK);
+
     tft.setTextPadding(tft.width() - 4);
 
-   // get the current time of day and format it as a string
+    // get the current time of day and format it as a string
     time_t now = time(nullptr);
     struct tm *timeinfo = localtime(&now);
     char timeString[9]; // HH:MM:SS
     strftime(timeString, sizeof(timeString), "%H:%M:%S", timeinfo);
-    
+    tft.setTextColor(TFT_YELLOW, TFT_BLACK);
     tft.drawString(timeString, tft.width() / 2, 105, 4);
 
+    Serial.print("Iterations: ");
+    Serial.println(iterations);
 
-
+    // if iterations is less than 300, then fetch the temperature and reset the iterations counter to 0.
+    if (iterations < 300) {
+      doWeFetchTheTemperature = false;
+      iterations = iterations + 1;
+    } else {
+      doWeFetchTheTemperature = true;
+      iterations = 0;
+    }
     delay(1000); // update every second
 
 }
