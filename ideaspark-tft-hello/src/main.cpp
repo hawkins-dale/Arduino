@@ -3,6 +3,7 @@
 
 #include <Arduino.h>
 #include <TFT_eSPI.h>
+//#include "Free_Fonts.h" // Include the header file with the font definitions
 #include <WiFi.h>
 #include "secrets.h"
 
@@ -19,10 +20,12 @@ IPAddress sqlserverIP = IPAddress(192, 168, 4, 32);
 
 TFT_eSPI tft;
 
-bool doWeFetchTheTemperature = true; // set to false to skip the database fetch
+bool shouldWeFetchTheTemperature = true; // set to false to skip the database fetch
 static int iterations = 0;
 static String previousObservation = "";
-static String updownSymbol = "";
+static String previous2Observation = "";
+
+static char updownSymbol = ' ';
 
 void setup() {
   Serial.begin(115200);
@@ -53,10 +56,6 @@ void setup() {
   
   configTzTime("EST5EDT,M3.2.0,M11.1.0", "pool.ntp.org");  // change the time zone string to yours
 
-
-  // Outline the whole screen: all four edges should be visible
-  tft.drawRect(0, 0, tft.width(), tft.height(), TFT_WHITE);
-
   tft.setTextDatum(MC_DATUM);
   tft.setTextColor(TFT_WHITE, TFT_BLACK);
 
@@ -74,6 +73,7 @@ void fetchTheTemperature() {
   // Run the query and check for errors
   if (conn.connect(sqlserverIP, 3306, DB_USER, DB_PASSWORD, database)) {
       ESP32_MYSQL_DISPLAY("Connected to SQL Server");
+      tft.fillScreen(TFT_BLACK);
       if (query_mem.execute("select ((9.0/5.0) * value)+32 AS TempF from observations.observation order by id desc LIMIT 1;"))
       {
           ESP32_MYSQL_DISPLAY("Query executed successfully");
@@ -92,35 +92,56 @@ void fetchTheTemperature() {
               ESP32_MYSQL_DISPLAY("Observation: " + observation);
               tft.setTextColor(TFT_ORANGE, TFT_BLACK);
               
-              if (previousObservation != "" ) {
-                if (previousObservation.toFloat() < observation_float) {
-                  updownSymbol = "+";
-                } else if (previousObservation.toFloat() > observation_float) {
-                  updownSymbol = "-";
+              Serial.print("Previous Observation: ");
+              Serial.println(previousObservation);
+
+              if (previous2Observation != "" ) {
+                if (previous2Observation.toFloat() < observation.toFloat()) {
+                  updownSymbol = '+';
+                } else if (previous2Observation.toFloat() > observation.toFloat()) {
+                  updownSymbol = '-';
                 } else {
-                  updownSymbol = "=";
+                  updownSymbol = '=';
                 }
                 
               }
-              tft.drawString(observation + "° F " + updownSymbol, 130, 45, 4);
-              
+              tft.setFreeFont(&FreeSans18pt7b);
+              tft.drawString(observation + "F " + updownSymbol, 125, 42);
+              previous2Observation = previousObservation;
+              previousObservation = observation;
+
           } else {
               ESP32_MYSQL_DISPLAY("No rows returned");
               tft.drawString("No rows returned", tft.width() / 2, 10, 2);
           }
       } else {
           ESP32_MYSQL_DISPLAY("Query execution failed");
-          tft.drawString("Query execution failed", tft.width() / 2, 10, 2);
+          tft.drawString("Query execution fail", tft.width() / 2, 10, 2);
       }
   } else {
       ESP32_MYSQL_DISPLAY("Connection to SQL Server failed");
-      tft.drawString("Connection to SQL Server failed", tft.width() / 2, 80, 2);
+      tft.drawString("SQL Server offline", tft.width() / 2, 80, 2);
   }
 
 }
 void loop() {
 
-  if (doWeFetchTheTemperature)
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.println("WiFi disconnected, reconnecting...");
+    tft.setCursor(1, 1);
+    tft.print("reconnecting to WiFi");
+    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+    while (WiFi.status() != WL_CONNECTED) {
+      delay(500);
+      Serial.print(".");
+    }
+    Serial.println("\nReconnected to WiFi");
+    tft.setCursor(1, 1);
+    tft.print("reconnected");
+ 
+  }
+
+  if (shouldWeFetchTheTemperature)
     {fetchTheTemperature();}
 
     tft.setTextDatum(MC_DATUM);
@@ -133,17 +154,18 @@ void loop() {
     char timeString[9]; // HH:MM:SS
     strftime(timeString, sizeof(timeString), "%H:%M:%S", timeinfo);
     tft.setTextColor(TFT_YELLOW, TFT_BLACK);
-    tft.drawString(timeString, tft.width() / 2, 105, 4);
+    tft.setFreeFont(&FreeSans12pt7b);
+    tft.drawString(timeString, tft.width() / 2, 105);
 
     Serial.print("Iterations: ");
     Serial.println(iterations);
 
     // if iterations is less than 300, then fetch the temperature and reset the iterations counter to 0.
     if (iterations < 300) {
-      doWeFetchTheTemperature = false;
+      shouldWeFetchTheTemperature = false;
       iterations = iterations + 1;
     } else {
-      doWeFetchTheTemperature = true;
+      shouldWeFetchTheTemperature = true;
       iterations = 0;
     }
     delay(1000); // update every second
